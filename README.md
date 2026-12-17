@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # CloudOps Manager
 
 Mini-projet CIM 2026–2027. Cette version couvre la connexion par rôle et la gestion des projets, des équipes et des environnements.
@@ -60,3 +61,7 @@ Un projet accepte plusieurs équipes et doit avoir au moins un environnement. Le
 | `GET /api/users`, `POST /api/users`, `PATCH /api/users/:id/role` | Admin |
 
 L’API contrôle le rôle à chaque requête authentifiée. La connexion délivre un JWT de huit heures dans un cookie `HttpOnly` et `SameSite=Strict`. Les mots de passe sont hachés avec scrypt. Pour appeler l’API depuis un client HTTP, conserver le cookie de connexion et envoyer l’en-tête `X-CloudOps-Request: 1` sur les requêtes d’écriture.
+=======
+# cloudops-manager
+cloudops manager project
+>>>>>>> be26c989df59290d45b771157ea65df809c5d5da
