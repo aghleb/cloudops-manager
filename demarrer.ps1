@@ -15,6 +15,7 @@ try {
         $config = $config -replace '(?m)^POSTGRES_PASSWORD=\r?$', "POSTGRES_PASSWORD=$(New-Secret 24)"
         $config = $config -replace '(?m)^JWT_SECRET=\r?$', "JWT_SECRET=$(New-Secret 48)"
         $config = $config -replace '(?m)^ADMIN_PASSWORD=\r?$', "ADMIN_PASSWORD=$(New-Secret 16)"
+        $config = $config -replace '(?m)^DEMO_PASSWORD=\r?$', "DEMO_PASSWORD=$(New-Secret 16)"
         $config = $config -replace '(?m)^WEB_PORT=3000\r?$', "WEB_PORT=$Port"
         Set-Content -LiteralPath '.env' -Value $config -Encoding Ascii
     }
@@ -26,6 +27,7 @@ try {
     $configuredPort = if ($portSetting) { $portSetting.Matches[0].Groups[1].Value } else { 3000 }
     Write-Host "CloudOps Manager est disponible sur http://localhost:$configuredPort"
     Write-Host 'Les identifiants du compte initial se trouvent dans .env (ADMIN_EMAIL et ADMIN_PASSWORD).'
+    Write-Host 'Comptes de demonstration : devops@cloudops.local et viewer@cloudops.local (mot de passe : DEMO_PASSWORD dans .env).'
 } finally {
     Pop-Location
 }

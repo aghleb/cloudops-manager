@@ -24,6 +24,11 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cloudops.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Configurer ADMIN_PASSWORD dans .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      METRICS_SIMULATOR: ${METRICS_SIMULATOR:-true}
+      METRICS_INTERVAL_SECONDS: ${METRICS_INTERVAL_SECONDS:-10}
+      METRICS_RETENTION_HOURS: ${METRICS_RETENTION_HOURS:-48}
     depends_on:
       database:
         condition: service_healthy
