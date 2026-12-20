@@ -19,7 +19,7 @@ export const sessionSeconds = 8 * 60 * 60;
 const cookieOptions: CookieOptions = {
   httpOnly: true, sameSite: 'strict', secure: process.env.COOKIE_SECURE === 'true', path: '/api',
 };
-
+export const StaffOnly = () => SetMetadata(allowedRoles, [Role.Admin, Role.DevOps]); // Admin + DevOps
 export type Profile = Pick<User, 'id' | 'email' | 'fullName' | 'role'>;
 export type SessionRequest = Request & { user: User };
 const allowedRoles = 'allowed_roles';
@@ -122,4 +122,7 @@ export class AuthController {
   logout(@Res({ passthrough: true }) response: Response) {
     response.clearCookie(cookieName, cookieOptions);
   }
+
+
+  
 }
