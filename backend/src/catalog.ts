@@ -8,7 +8,7 @@ import { AdminOnly, hashPassword, profile, SessionGuard } from './auth';
 import { ChangeRoleInput, CreateUserInput, ProjectFilters, ProjectInput, TeamInput } from './dto';
 import { Environment, Project, Team, User } from './model';
 
-async function write<T>(action: () => Promise<T>, conflict: string): Promise<T> {
+export async function write<T>(action: () => Promise<T>, conflict: string): Promise<T> {
   try {
     return await action();
   } catch (error) {

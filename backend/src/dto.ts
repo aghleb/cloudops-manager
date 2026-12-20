@@ -5,7 +5,7 @@ import {
 } from 'class-validator';
 import { EnvironmentType, Role } from './model';
 
-function Trim() {
+export function Trim() {
   return Transform(({ value }) => typeof value === 'string' ? value.trim() : value);
 }
 
@@ -41,4 +41,10 @@ export class ProjectFilters {
   @IsOptional() @Trim() @IsString() @MaxLength(100) search?: string;
   @IsOptional() @IsUUID('4') teamId?: string;
   @IsOptional() @IsEnum(EnvironmentType) environment?: EnvironmentType;
+}
+
+export class UpdateProfileInput {
+  @IsOptional() @Trim() @IsString() @Length(1, 80) fullName?: string;
+  @IsOptional() @IsString() @Length(1, 128) currentPassword?: string;
+  @IsOptional() @IsString() @Length(12, 128) newPassword?: string;
 }

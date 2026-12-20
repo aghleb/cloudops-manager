@@ -1,11 +1,23 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthController, AuthService, SessionGuard, sessionSeconds } from './auth';
 import { ProjectsController, ProjectsService, TeamsController, TeamsService, UsersController } from './catalog';
+import { AlertRulesController, AlertsController, AlertsService } from './alerts';
+import { ApplicationsController } from './application';
+import { DashboardController, DashboardService } from './dashboard';
+import { DemoData } from './demo';
+import { Alert, AlertRule, Application, Metric, Server } from './infra';
+import { AddAlerting1797724800000 } from './migrations/add-alerting';
+import { AddInfra1797638400000 } from './migrations/add-infra';
 import { Initial1760000000000 } from './migrations/initial';
+import { MonitoringController, MonitoringService } from './monitoring';
 import { Environment, Project, Team, User } from './model';
+import { ServersController } from './servers';
+
+const entities = [User, Team, Project, Environment, Server, Application, Metric, AlertRule, Alert];
 
 @Module({
   imports: [
@@ -17,14 +29,15 @@ import { Environment, Project, Team, User } from './model';
         database: process.env.POSTGRES_DB ?? 'cloudops',
         username: process.env.POSTGRES_USER ?? 'cloudops',
         password: process.env.POSTGRES_PASSWORD,
-        entities: [User, Team, Project, Environment],
-        migrations: [Initial1760000000000],
+        entities,
+        migrations: [Initial1760000000000, AddInfra1797638400000, AddAlerting1797724800000],
         migrationsRun: true,
         synchronize: false,
         installExtensions: false,
       }),
     }),
-    TypeOrmModule.forFeature([User]),
+    TypeOrmModule.forFeature(entities),
+    ScheduleModule.forRoot(),
     JwtModule.registerAsync({
       useFactory: () => {
         const secret = process.env.JWT_SECRET;
@@ -34,7 +47,14 @@ import { Environment, Project, Team, User } from './model';
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 15 }]),
   ],
-  controllers: [AuthController, UsersController, TeamsController, ProjectsController],
-  providers: [AuthService, SessionGuard, TeamsService, ProjectsService],
+  controllers: [
+    AuthController, UsersController, TeamsController, ProjectsController,
+    ServersController, ApplicationsController, MonitoringController,
+    AlertRulesController, AlertsController, DashboardController,
+  ],
+  providers: [
+    AuthService, SessionGuard, TeamsService, ProjectsService,
+    AlertsService, MonitoringService, DashboardService, DemoData,
+  ],
 })
 export class AppModule {}

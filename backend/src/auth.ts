@@ -1,6 +1,6 @@
 import {
-  Body, CanActivate, Controller, ExecutionContext, Get, HttpCode, Injectable,
-  OnApplicationBootstrap, Post, Req, Res, SetMetadata, UnauthorizedException, UseGuards,
+  BadRequestException, Body, CanActivate, Controller, ExecutionContext, Get, HttpCode, Injectable,
+  OnApplicationBootstrap, Patch, Post, Req, Res, SetMetadata, UnauthorizedException, UseGuards,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
@@ -10,7 +10,7 @@ import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { CookieOptions, Request, Response } from 'express';
 import { Repository } from 'typeorm';
-import { LoginInput } from './dto';
+import { LoginInput, UpdateProfileInput } from './dto';
 import { Role, User } from './model';
 
 const deriveKey = promisify(scrypt);
@@ -19,10 +19,10 @@ export const sessionSeconds = 8 * 60 * 60;
 const cookieOptions: CookieOptions = {
   httpOnly: true, sameSite: 'strict', secure: process.env.COOKIE_SECURE === 'true', path: '/api',
 };
+const allowedRoles = 'allowed_roles';
 export const StaffOnly = () => SetMetadata(allowedRoles, [Role.Admin, Role.DevOps]); // Admin + DevOps
 export type Profile = Pick<User, 'id' | 'email' | 'fullName' | 'role'>;
 export type SessionRequest = Request & { user: User };
-const allowedRoles = 'allowed_roles';
 export const AdminOnly = () => SetMetadata(allowedRoles, [Role.Admin]);
 
 export function profile({ id, email, fullName, role }: User): Profile {
@@ -33,6 +33,12 @@ export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString('hex');
   const key = await deriveKey(password, salt, 64) as Buffer;
   return `${salt}:${key.toString('hex')}`;
+}
+
+async function passwordMatches(password: string, passwordHash: string) {
+  const [salt, stored] = passwordHash.split(':');
+  const key = await deriveKey(password, salt, 64) as Buffer;
+  return timingSafeEqual(Buffer.from(stored, 'hex'), key);
 }
 
 @Injectable()
@@ -65,6 +71,23 @@ export class AuthService implements OnApplicationBootstrap {
       throw new UnauthorizedException('Adresse e-mail ou mot de passe incorrect.');
     }
     return user;
+  }
+
+  async updateProfile(id: string, input: UpdateProfileInput) {
+    const user = await this.users.createQueryBuilder('account')
+      .addSelect('account.passwordHash').where('account.id = :id', { id }).getOne();
+    if (!user) throw new UnauthorizedException('Compte introuvable.');
+
+    if (input.newPassword !== undefined) {
+      if (input.currentPassword === undefined) throw new BadRequestException('Le mot de passe actuel est requis.');
+      // 400 et non 401 : le frontend traite un 401 comme une session expirée.
+      if (!(await passwordMatches(input.currentPassword, user.passwordHash))) {
+        throw new BadRequestException('Le mot de passe actuel est incorrect.');
+      }
+      user.passwordHash = await hashPassword(input.newPassword);
+    }
+    if (input.fullName !== undefined) user.fullName = input.fullName;
+    return profile(await this.users.save(user));
   }
 }
 
@@ -117,12 +140,15 @@ export class AuthController {
     return profile(request.user);
   }
 
+  @Patch('me')
+  @UseGuards(SessionGuard)
+  updateMe(@Req() request: SessionRequest, @Body() input: UpdateProfileInput) {
+    return this.auth.updateProfile(request.user.id, input);
+  }
+
   @Post('logout')
   @HttpCode(204)
   logout(@Res({ passthrough: true }) response: Response) {
     response.clearCookie(cookieName, cookieOptions);
   }
-
-
-  
 }
